@@ -1,15 +1,17 @@
 idf_component_register(
-    SRCS 
+    SRCS
         "main.cpp"
         "wifi_manager.cpp"
         "mqtt_wrapper.cpp"
         "sensor_reader.cpp"
-    INCLUDE_DIRS 
+        "azure_sas_token.cpp"
+    INCLUDE_DIRS
         "."
-    EMBED_FILES 
+    EMBED_FILES
         "certs/aws_root_ca.pem"
         "certs/device_cert.pem"
         "certs/device_key.pem"
+        "certs/azure_root_ca.pem"
     REQUIRES
         nvs_flash
         esp_wifi
@@ -17,5 +19,6 @@ idf_component_register(
         esp_netif
         mqtt
         driver
-        dht 
+        dht
+        mbedtls
 )

@@ -8,8 +8,10 @@
 #include "credentials.h"
 
 #include "wifi_manager.h"
-#include "mqtt_wrapper.h"    
+#include "mqtt_wrapper.h"
 #include "sensor_reader.h"
+#include "esp_sntp.h"
+#include <time.h>
 
 static const char *TAG = "MAIN";
 
@@ -57,9 +59,24 @@ void mqtt_task(void *pvParameters)
     xEventGroupWaitBits(wifi_event_group, WIFI_CONNECTED_BIT, 
                        pdFALSE, pdTRUE, portMAX_DELAY);
     
-    ESP_LOGI(TAG, "WiFi connected! Starting MQTT client...");
-    
-    mqtt_client_init(MQTT_BROKER, MQTT_TOPIC);
+    ESP_LOGI(TAG, "WiFi connected! Syncing time via SNTP...");
+
+    esp_sntp_setoperatingmode(SNTP_OPMODE_POLL);
+    esp_sntp_setservername(0, "pool.ntp.org");
+    esp_sntp_init();
+
+    time_t now = 0;
+    while (now < 1000000) {
+        vTaskDelay(pdMS_TO_TICKS(1000));
+        time(&now);
+    }
+    ESP_LOGI(TAG, "Time synced. Starting MQTT client...");
+
+#if CLOUD_PROVIDER == CLOUD_PROVIDER_AWS
+    mqtt_client_init(AWS_MQTT_BROKER, AWS_MQTT_TOPIC);
+#elif CLOUD_PROVIDER == CLOUD_PROVIDER_AZURE
+    mqtt_client_init(AZURE_IOT_HUB_HOST, AZURE_MQTT_TOPIC);
+#endif
     
     vTaskDelete(NULL);
 }
